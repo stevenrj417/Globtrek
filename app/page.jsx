@@ -35,16 +35,6 @@ export default function Home() {
         </div>
       </section>
 
-      <section aria-label="How GlobTrek works" className="reveal px-5 pb-[var(--section-space)] sm:px-8">
-        <ol className="mx-auto grid max-w-[1520px] gap-8 border-y border-black/10 py-10 sm:grid-cols-3 sm:gap-10 sm:py-12">
-          {[["01", "Tell us your budget", "Seven quick questions: what you can spend, how you like to travel, and for how long."], ["02", "We find the place", "GlobTrek checks 550+ destinations and picks the one trip that fits, with flights, a stay, food and things to do."], ["03", "Book it your way", "See the estimated total, then book on Booking.com and other trusted sites. Free, no sign-up."]].map(([number, title, text]) => <li key={number}>
-            <p className="tabular text-micro uppercase tracking-label text-subtle">{number}</p>
-            <h2 className="mt-3 font-serif text-2xl tracking-tight-2 sm:text-3xl">{title}</h2>
-            <p className="mt-2 max-w-sm text-sm leading-6 text-ink">{text}</p>
-          </li>)}
-        </ol>
-      </section>
-
       <section id="trips" aria-labelledby="trips-heading" className="reveal scroll-mt-24 pb-[var(--section-space)]">
         <div className="mx-auto max-w-[1520px] px-5 sm:px-8">
           <div className="mb-10 flex flex-wrap items-end justify-between gap-4 sm:mb-14">
