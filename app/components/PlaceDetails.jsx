@@ -70,7 +70,7 @@ export function PlaceDetailsDialog({ item, kind, destination, selected, onToggle
         {item.about ? <>
           {item.about.split(/\n+/).map((paragraph, index) => <p key={index} className="mt-4 text-sm leading-7">{paragraph}</p>)}
           <p className="mt-4 text-xs text-subtle">From <a href={item.aboutSourceUrl} target="_blank" rel="noopener" className="underline">Wikipedia</a>, CC BY-SA 4.0.</p>
-        </> : <p className="mt-4 text-sm leading-7">{item.description || summary(item, kind, city)}{item.descriptionSource ? <> <span className="text-xs text-subtle">(<a href={item.descriptionSource} target="_blank" rel="noopener" className="underline">Wikidata</a>)</span></> : null} {kind === "restaurant" ? "Check the menu, hours and booking on their website or Google Maps before you go." : "Check opening hours and tickets on their website before you go."}</p>}
+        </> : <p className="mt-4 text-sm leading-7">{item.description || summary(item, kind, city)}{item.descriptionSource ? <> <span className="text-xs text-subtle">(<a href={item.descriptionSource} target="_blank" rel="noopener" className="underline">Wikidata</a>)</span></> : null}{item.provider === "openstreetmap" && item.sourceUrl ? <> <span className="text-xs text-subtle">(Vegan listing from <a href={item.sourceUrl} target="_blank" rel="noopener" className="underline">OpenStreetMap</a> contributors.)</span></> : null} {kind === "restaurant" ? "Check the menu, hours and booking on their website or Google Maps before you go." : "Check opening hours and tickets on their website before you go."}</p>}
 
         {Number.isFinite(latitude) && Number.isFinite(longitude) ? <>
           <h3 className="mt-12 font-serif text-2xl tracking-tight-2">Where it is</h3>

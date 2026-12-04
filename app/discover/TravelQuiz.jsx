@@ -228,12 +228,16 @@ function ExtrasField({ answers, setAnswers }) {
     if (next.has(id)) next.delete(id); else next.add(id);
     return { ...current, extras: [...next] };
   });
-  return <fieldset className="mt-9">
-    <legend className="text-micro uppercase tracking-editorial text-muted">Want help booking any of these too? <span className="normal-case tracking-normal">Optional</span></legend>
-    <div className="mt-3 flex flex-wrap gap-2">
+  // Collapsed by default so the last step stays short on a phone.
+  return <details className="group mt-9" open={chosen.size > 0}>
+    <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 text-micro uppercase tracking-editorial text-muted [&::-webkit-details-marker]:hidden">Add rental car, tours, eSIM and more <span className="normal-case tracking-normal">Optional</span> <span aria-hidden="true" className="transition-transform group-open:rotate-45">+</span></summary>
+    <fieldset className="mt-3">
+    <legend className="sr-only">Want help booking any of these too?</legend>
+    <div className="flex flex-wrap gap-2">
       {options.map((option) => <button type="button" key={option.id} aria-pressed={chosen.has(option.id)} onClick={() => toggle(option.id)} className={`min-h-11 border px-4 text-micro uppercase tracking-caps transition-colors ${chosen.has(option.id) ? "border-ink bg-ink text-white" : "border-black/20 text-black hover:border-black hover:text-black"}`}>{option.label}</button>)}
     </div>
-  </fieldset>;
+    </fieldset>
+  </details>;
 }
 
 function DateQuestion({ answers, setAnswers, tripStart, tripEnd, isFlexible, setTripStart, setTripEnd, setIsFlexible, originDetails, setOriginDetails, travelAreaPreference, setTravelAreaPreference, guestCount, setGuestCount, onBack, onSubmit, canSubmit }) {

@@ -156,7 +156,9 @@ export function buildStayShortlist({ candidates, profile, destination, budgetPla
   }).filter((property) => (profile.lodging === "luxury" || !isLuxury(property)) && (!accessibleOnly || isAccessible(property)) && !((profile.lodging === "private" || profile.lodging === "home") && dormOnly(property)));
   const ranked = [...pool].sort((a, b) => b.score - a.score || Number(Boolean(b.verified)) - Number(Boolean(a.verified)) || a.name.localeCompare(b.name));
   const choices = [];
-  const pick = ranked[0];
+  // The headline stay should have a real price: take the best-matching priced
+  // stay unless it trails the top match by a wide margin.
+  const pick = ranked.find((property) => property.price.kind !== "unavailable" && property.score >= ranked[0].score - 20) || ranked[0];
   if (pick) choices.push({ ...pick, role: "Our pick" });
   const rest = () => ranked.filter((property) => !choices.some((choice) => choice.bookingUrl === property.bookingUrl));
   const priced = rest().filter((property) => property.price.kind !== "unavailable").sort((a, b) => a.price.total - b.price.total);

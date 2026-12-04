@@ -72,25 +72,26 @@ function TierGroups({ items, kind, renderCard }) {
   </div>)}</div>;
 }
 
-function CuratedSection({ id, title, step, items, selections, onToggle, kind, destination, status, onRetry, initialLimit = null }) {
+function CuratedSection({ id, title, step, items, selections, onToggle, kind, destination, status, onRetry, initialLimit = null, controls = null, emptyNote = null }) {
   const [expanded, setExpanded] = useState(false);
   const [open, setOpen] = useState(null);
   const isSelected = (item) => selections.some((selected) => (selected.id || selected.name) === (item.id || item.name));
   const dialog = open ? <PlaceDetailsDialog item={open} kind={kind} destination={destination} selected={isSelected(open)} onToggle={onToggle} onClose={() => setOpen(null)} /> : null;
   // Nothing to show once loaded: leave the section out instead of an empty block.
-  if (status === "ready" && !items.length) return null;
+  if (status === "ready" && !items.length && !emptyNote) return null;
   const tiered = items.some((item) => item.tier);
   const card = (item) => <CatalogCard key={item.id || item.name} item={item} destination={destination} kind={kind} selected={isSelected(item)} onToggle={onToggle} onOpen={setOpen} />;
   if (status === "ready" && tiered) {
-    return <section id={id} className="scroll-mt-24 border-t border-black/10 px-6 py-14 sm:px-12 sm:py-20" aria-labelledby={`${id}-heading`}><div className="mx-auto grid max-w-[1180px] gap-8"><header>{step ? <p className="eyebrow">{step}</p> : null}<h2 id={`${id}-heading`} className="mt-3 font-serif text-[clamp(2.2rem,3.6vw,3.4rem)] leading-[.95] tracking-tight-3">{title}</h2></header>
+    return <section id={id} className="scroll-mt-24 border-t border-black/10 px-6 py-14 sm:px-12 sm:py-20" aria-labelledby={`${id}-heading`}><div className="mx-auto grid max-w-[1180px] gap-8"><header className="flex flex-wrap items-end justify-between gap-4"><div>{step ? <p className="eyebrow">{step}</p> : null}<h2 id={`${id}-heading`} className="mt-3 font-serif text-[clamp(2.2rem,3.6vw,3.4rem)] leading-[.95] tracking-tight-3">{title}</h2></div>{controls}</header>
       <TierGroups items={items} kind={kind} renderCard={card} />
     </div>{dialog}</section>;
   }
   const visibleLimit = initialLimit ? (expanded ? Math.min(items.length, initialLimit * 2) : initialLimit) : items.length;
   const visibleItems = items.slice(0, visibleLimit);
   const noun = kind === "restaurant" ? "restaurants" : "experiences";
-  return <section id={id} className="scroll-mt-24 border-t border-black/10 px-6 py-14 sm:px-12 sm:py-20" aria-labelledby={`${id}-heading`} aria-busy={status === "loading"}><div className="mx-auto grid max-w-[1180px] gap-8"><header>{step ? <p className="eyebrow">{step}</p> : null}<h2 id={`${id}-heading`} className="mt-3 font-serif text-[clamp(2.2rem,3.6vw,3.4rem)] leading-[.95] tracking-tight-3">{title}</h2></header>
+  return <section id={id} className="scroll-mt-24 border-t border-black/10 px-6 py-14 sm:px-12 sm:py-20" aria-labelledby={`${id}-heading`} aria-busy={status === "loading"}><div className="mx-auto grid max-w-[1180px] gap-8"><header className="flex flex-wrap items-end justify-between gap-4"><div>{step ? <p className="eyebrow">{step}</p> : null}<h2 id={`${id}-heading`} className="mt-3 font-serif text-[clamp(2.2rem,3.6vw,3.4rem)] leading-[.95] tracking-tight-3">{title}</h2></div>{controls}</header>
     {status === "loading" ? <div role="status" className="grid min-h-56 place-items-center bg-surface-sunken text-sm text-ink">Loading {noun}…</div>
+      : status === "ready" && !items.length ? emptyNote
       : status === "error" ? <div role="alert" className="flex min-h-40 flex-col items-start justify-center gap-3 border-y border-black/15 py-7 text-sm"><p>We couldn&apos;t load {noun} just now.</p><button type="button" onClick={onRetry} className="inline-flex min-h-11 items-center border border-black/25 px-4 hover:border-black">Try again</button></div>
       : <div><div className="-mx-6 flex snap-x snap-mandatory scroll-px-6 gap-3 overflow-x-auto px-6 pb-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3">{visibleItems.map(card)}</div>{initialLimit && items.length > initialLimit ? <button type="button" onClick={() => setExpanded((value) => !value)} aria-expanded={expanded} className="mt-5 min-h-11 border-b border-black/25 pb-1 text-micro">{expanded ? `Show fewer ${noun}` : `Show all ${Math.min(items.length, initialLimit * 2)} ${noun}`}</button> : null}</div>}
   </div>{dialog}</section>;
@@ -118,12 +119,24 @@ function useCatalog(url, body, key) {
 
 export function CuratedTripChoices({ destination, quiz, restaurants, activities, onRestaurantsChange, onActivitiesChange, onCatalogChange }) {
   const destinationId = destination.id || destination.airport;
-  const dining = useCatalog("/api/restaurants/recommend", { destinationId, spendStyle: quiz?.spendStyle || quiz?.answers?.spendStyle || null }, "restaurants");
+  const [diet, setDiet] = useState("all");
+  // The traveler's last choice, read after the first render (no server mismatch).
+  useEffect(() => {
+    const timer = setTimeout(() => { try { if (localStorage.getItem("globtrekDiet") === "vegan") setDiet("vegan"); } catch {} });
+    return () => clearTimeout(timer);
+  }, []);
+  function chooseDiet(value) { setDiet(value); try { localStorage.setItem("globtrekDiet", value); } catch {} }
+  const dining = useCatalog("/api/restaurants/recommend", { destinationId, spendStyle: quiz?.spendStyle || quiz?.answers?.spendStyle || null, diet: diet === "vegan" ? "vegan" : undefined }, "restaurants");
+  const city = titleWords(destination.city);
+  const dietSwitch = <div role="group" aria-label="Which restaurants to show" className="inline-flex border border-black/20 p-1">
+    {[["all", "All"], ["vegan", "Vegan 🌱"]].map(([value, label]) => <button key={value} type="button" onClick={() => chooseDiet(value)} aria-pressed={diet === value} className={`inline-flex min-h-10 items-center px-4 text-micro font-medium uppercase tracking-label transition-colors ${diet === value ? "bg-black text-white" : "text-ink hover:bg-black/5"}`}>{label}</button>)}
+  </div>;
+  const veganEmpty = <div className="border-y border-black/15 py-7 text-sm leading-6"><p>We don&apos;t have vegan places listed for {city} yet.</p><p className="mt-2">Try <a className="underline underline-offset-4" href={`https://www.google.com/maps/search/${encodeURIComponent(`vegan restaurants in ${city}`)}`} target="_blank" rel="noopener">vegan restaurants on Google Maps ↗</a> or <a className="underline underline-offset-4" href="https://www.happycow.net/" target="_blank" rel="noopener">HappyCow ↗</a>.</p></div>;
   const experiences = useCatalog("/api/activities/recommend", { destinationId, quiz }, "activities");
   useEffect(() => { onCatalogChange?.({ restaurants: dining.items, activities: experiences.items }); }, [dining.items, experiences.items, onCatalogChange]);
   function toggle(item, selected, update) { update(selected.some((current) => (current.id || current.name) === (item.id || item.name)) ? selected.filter((current) => (current.id || current.name) !== (item.id || item.name)) : [...selected, item]); }
   return <>
-    <CuratedSection id="dining" step="03 · Where to eat" title="Restaurants" items={dining.items} status={dining.status} onRetry={dining.retry} selections={restaurants} onToggle={(item) => toggle(item, restaurants, onRestaurantsChange)} kind="restaurant" destination={destination} initialLimit={3} />
+    <CuratedSection id="dining" step="03 · Where to eat" title="Restaurants" items={dining.items} status={dining.status} onRetry={dining.retry} selections={restaurants} onToggle={(item) => toggle(item, restaurants, onRestaurantsChange)} kind="restaurant" destination={destination} initialLimit={3} controls={dietSwitch} emptyNote={diet === "vegan" ? veganEmpty : null} />
     <CuratedSection id="experiences" step="04 · What to do" title="Experiences" items={experiences.items} status={experiences.status} onRetry={experiences.retry} selections={activities} onToggle={(item) => toggle(item, activities, onActivitiesChange)} kind="activity" destination={destination} initialLimit={3} />
     <BookableTours tours={experiences.extra?.bookable || []} destination={destination} />
   </>;

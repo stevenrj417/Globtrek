@@ -77,7 +77,9 @@ export function placeFacts(item, kind) {
   }
   if (facts.priceInfo) facts.priceSign = facts.priceInfo.sign;
 
-  if (wikidata?.description && !item.description) {
+  // Skip descriptions that say what kind of legal body it is, not what you'd see
+  // ("Non-profit organization in the USA", "company").
+  if (wikidata?.description && !item.description && !/\b(organi[sz]ation|company|corporation|business|foundation|association|charity|enterprise)\b/i.test(wikidata.description)) {
     const line = wikidata.description.trim();
     facts.description = `${line.charAt(0).toUpperCase()}${line.slice(1)}${/[.!?]$/.test(line) ? "" : "."}`;
     facts.descriptionSource = `https://www.wikidata.org/wiki/${wikidata.qid}`;

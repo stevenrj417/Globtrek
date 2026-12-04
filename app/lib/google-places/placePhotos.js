@@ -22,12 +22,27 @@ export function freePhotoFor(placeId) {
   };
 }
 
-// The options are kept so existing callers don't change; withPrice used to add
-// Google's live price range and is now ignored.
-export async function withPlacePhotos(items) {
+// Distinctive words of a name, accents folded ("Boathouse at Hendry's Beach" ->
+// boathouse, hendry).
+const GENERIC = new Set("the and at of de la le el del des du da di beach restaurant bar cafe grill kitchen house park museum city new old san santa saint st national".split(" "));
+function nameWords(value) {
+  return new Set((String(value || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().match(/[a-z0-9]{4,}/g) || []).filter((word) => !GENERIC.has(word)));
+}
+export function articleNamesPlace(name, article) {
+  const words = nameWords(article);
+  return [...nameWords(name)].some((word) => words.has(word));
+}
+
+// options.strictName: only keep a photo whose Wikipedia article shares a
+// distinctive word with the place's name. Used for restaurants, where a match
+// by location alone tends to be the beach or station next door.
+// (withPrice used to add Google's live price range and is now ignored.)
+export async function withPlacePhotos(items, options = {}) {
   return items.map((item) => {
     if (item.imageUrl && !/googleusercontent\.com|googleapis\.com/.test(item.imageUrl)) return item;
     const photo = freePhotoFor(item.googlePlaceId);
+    const article = photo ? placePhotos.photos?.[item.googlePlaceId]?.article : null;
+    if (photo && options.strictName && !articleNamesPlace(item.name, article)) return { ...item, imageUrl: null };
     return photo ? { ...item, ...photo } : { ...item, imageUrl: null };
   });
 }

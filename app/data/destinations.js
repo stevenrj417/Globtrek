@@ -128,6 +128,19 @@ const legacyDestinations = catalog.map(([city, country, airport, photo, style, s
   catalogStatus: "curated_runtime",
 }));
 
+// Catalog scores that badly undersell famous places (0 = unknown, 100 = world
+// famous). Used for "Famous or hidden" matching and the "Less well-known" note.
+const KNOWNNESS_FIX = {
+  "PUERTO VALLARTA": 70, OSLO: 70, "REYKJAVÍK": 70, CAPRI: 70, TENERIFE: 70, CRETE: 70, CAPPADOCIA: 70, FRANKFURT: 65, LIVERPOOL: 65,
+  HALLSTATT: 65, ZERMATT: 65, JOHANNESBURG: 65, "SAN JUAN": 65, INNSBRUCK: 60, PORTLAND: 60, SAVANNAH: 60, SEDONA: 60, "SANTA FE": 60,
+  "PANAMA CITY": 60, "BOGOTÁ": 60, "ISLE OF SKYE": 60, ROTTERDAM: 55, "THE HAGUE": 55, CALGARY: 55, OTTAWA: 55, FUNCHAL: 55, MENORCA: 55,
+  THESSALONIKI: 55, ZAGREB: 55, MUSCAT: 55, GUADALAJARA: 55,
+};
+function knownness(item) {
+  const fixed = KNOWNNESS_FIX[String(item.name).toUpperCase()];
+  return fixed ?? item.knownnessScore ?? item.recognitionScore ?? 50;
+}
+
 function titleTag(value) { return String(value || "").replace(/(^|_)\w/g, (match) => match.replace("_", " ").toUpperCase()); }
 const verifiedExpansion = [...(verifiedBatch01.records || verifiedBatch01), ...(verifiedBatch02.records || verifiedBatch02), ...(verifiedBatch03.records || verifiedBatch03), ...(verifiedBatch04.records || verifiedBatch04), ...verifiedBatch05.records, ...verifiedBatch06.records]
   .filter((item) => !(item.name === "Marrakesh" && item.country === "Morocco"))
@@ -135,9 +148,9 @@ const verifiedExpansion = [...(verifiedBatch01.records || verifiedBatch01), ...(
   id: item.id,
   name: `${String(item.name).toUpperCase()}, ${String(item.country).toUpperCase()}`,
   city: String(item.name).toUpperCase(), country: String(item.country).toUpperCase(), region: item.region || null,
-  airport: item.nearestAirport, recognition: item.knownnessScore ?? item.recognitionScore ?? 50,
-  latitude: item.latitude, longitude: item.longitude, knownnessScore: item.knownnessScore,
-  unknownnessScore: item.unknownnessScore, costLevel: item.costLevel,
+  airport: item.nearestAirport, recognition: knownness(item),
+  latitude: item.latitude, longitude: item.longitude, knownnessScore: KNOWNNESS_FIX[String(item.name).toUpperCase()] ?? item.knownnessScore,
+  unknownnessScore: KNOWNNESS_FIX[String(item.name).toUpperCase()] != null ? 100 - KNOWNNESS_FIX[String(item.name).toUpperCase()] : item.unknownnessScore, costLevel: item.costLevel,
   image: item.primaryImageUrl || item.images?.find((image) => image.isHero)?.imageUrl,
   price: "Destination verified · trip pricing estimated",
   costs: ["Flights: estimated by route", "Stay: catalog depth in progress", "Dining: estimated", "Experiences: verified where available"],

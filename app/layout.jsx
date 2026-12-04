@@ -8,7 +8,7 @@ const description = "Simple, affordable trip planning. Answer a few quick questi
 
 export const metadata = {
   metadataBase: new URL(SITE_URL),
-  title: { default: "GlobTrek · One Tab Travel", template: "%s · GlobTrek" },
+  title: { default: "GlobTrek · Trips that fit your budget", template: "%s · GlobTrek" },
   description,
   applicationName: "GlobTrek",
   // No site-wide title, description or url here: link previews then use each

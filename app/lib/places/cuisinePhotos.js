@@ -88,12 +88,27 @@ function hash(text) {
   return value >>> 0;
 }
 
+// Plant-based dishes only, for places shown under the "Vegan" switch.
+const VEGAN_DISHES = new Set(["Falafel", "Vegetable soup", "Buddha bowl", "Hummus", "Baba ghanoush", "Tabbouleh"]);
+
 export function withCuisinePhotos(items, destination) {
   const used = new Set(items.map((item) => item.imageUrl).filter(Boolean));
   const pools = cuisinePhotos.pools || {};
   const countryCuisine = COUNTRY_CUISINE[String(destination?.country || "").toLowerCase().trim()];
+  const veganPool = Object.values(pools).flat().filter((photo, index, all) => VEGAN_DISHES.has(photo.dish) && all.findIndex((other) => other.url === photo.url) === index);
   return items.map((item) => {
     if (item.imageUrl) return item;
+    if (item.vegan) {
+      // Never a meat or fish dish next to a vegan place; no photo beats a wrong one.
+      const start = hash(item.id || item.name) % Math.max(1, veganPool.length);
+      for (let step = 0; step < veganPool.length; step += 1) {
+        const photo = veganPool[(start + step) % veganPool.length];
+        if (used.has(photo.url)) continue;
+        used.add(photo.url);
+        return { ...item, imageUrl: photo.url, imageSourceUrl: photo.page, imageCredit: `${photo.author}, ${photo.license}`, imageProvider: "wikimedia", imageIsExample: true, cuisineLabel: "Vegan food", exampleDish: photo.dish };
+      }
+      return item;
+    }
     const cuisine = cuisineOf(item, destination);
     const order = [cuisine, RELATED[cuisine], countryCuisine, "restaurant", ...Object.keys(pools)].filter((key, index, all) => key && pools[key] && all.indexOf(key) === index);
     for (const key of order) {

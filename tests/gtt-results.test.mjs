@@ -54,7 +54,7 @@ test("dining and experience edits each show three at a time, with visual fallbac
   assert.match(restaurantRoute, /slice\(0, 4\)/);
   assert.match(restaurantRoute, /slice\(0, 4\)/);
   assert.match(sections, /Show all \$\{.*\} \$\{noun\}/);
-  assert.match(sections, /status === "ready" && !items\.length\) return null/, "an empty section is left out");
+  assert.match(sections, /status === "ready" && !items\.length && !emptyNote\) return null/, "an empty section is left out");
   assert.match(sections, /LOAD_TIMEOUT = 9000/, "each section times out and offers a retry");
   assert.doesNotMatch(sections, /destination\.image|Destination view/, "cards never stand in a city photo for a named place");
 });

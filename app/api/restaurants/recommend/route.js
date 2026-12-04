@@ -8,6 +8,7 @@ import { withPlacePhotos as placePhotos } from "../../../lib/google-places/place
 import { withPlaceFacts } from "../../../lib/places/placeFacts";
 import { withCuisinePhotos } from "../../../lib/places/cuisinePhotos";
 import { curatedRestaurants } from "../../../lib/places/curated";
+import { veganRestaurants } from "../../../lib/places/vegan";
 import { sharedRateLimit } from "../../../lib/security/rateLimit";
 import { usdRate } from "../../../lib/pricing/aggregate";
 import { localPrices } from "../../../data/destinationPlanningAverages";
@@ -20,7 +21,7 @@ function pricey(level) {
 // The place's own photo when there is one; otherwise a food photo of its
 // cuisine, never the same photo twice in one list.
 async function withPhotos(items, destination) {
-  return withCuisinePhotos(withPlaceFacts(await placePhotos(items), "restaurant"), destination);
+  return withCuisinePhotos(withPlaceFacts(await placePhotos(items, { strictName: true }), "restaurant"), destination);
 }
 
 export async function POST(request) {
@@ -30,6 +31,8 @@ export async function POST(request) {
   if (typeof body.destinationId !== "string" || body.destinationId.length > 80) return Response.json({ error: "Unknown destination" }, { status: 400 });
   const destination = destinations.find((item) => (item.id || item.airport) === body.destinationId);
   if (!destination) return Response.json({ error: "Unknown destination" }, { status: 400 });
+  // The "Vegan" switch: fully vegan places first, then places with vegan options.
+  if (body.diet === "vegan") return Response.json({ restaurants: await withPhotos(veganRestaurants(destination.id || destination.airport), destination), source: "globtrek_vegan_osm", diet: "vegan", availabilitySource: "not_requested" });
   // Launch destinations show only hand-verified restaurants.
   const verified = launchDinners(destination.id);
   if (verified.length) return Response.json({ restaurants: await withPhotos(verified, destination), source: "globtrek_launch_verified", availabilitySource: "not_requested" });

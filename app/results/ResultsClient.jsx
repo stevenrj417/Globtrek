@@ -136,7 +136,7 @@ function lodgingLine(lodging) {
 function CostSection({ budgetPlan, trip, nights, travelers, missingPriceStay, snapshot, onBook }) {
   if (!budgetPlan?.estimates) return null;
   const grand = budgetPlan.budgetCheckTotal;
-  const cheapest = budgetPlan.spendStyle === "cheapest";
+  const cheapest = budgetPlan.spendStyle === "cheapest" && budgetPlan.lodging?.priceKind !== "luxury_estimate";
   const flights = budgetPlan.estimates.flights;
   const notes = {
     flights: flights ? `${OBSERVED_FARE_SOURCES.includes(flights.source) ? "Recent fares" : "Typical fare"} · ${money(flights.perTraveler)} × ${travelers}` : null,
@@ -151,7 +151,7 @@ function CostSection({ budgetPlan, trip, nights, travelers, missingPriceStay, sn
     <div className="flex flex-col justify-between border-b border-black/10 p-6 sm:p-8 lg:border-b-0 lg:border-r"><div>
       <p className="text-micro uppercase tracking-editorial text-ink">Your trip</p>
       <h2 id="cost-heading" className="tabular mt-4 font-serif text-[clamp(2.6rem,4.5vw,4rem)] leading-[.92] tracking-tight-3">{money(grand)}</h2>
-      <p className="tabular mt-3 text-sm text-ink">{travelers > 1 ? `${money(grand / travelers)} per person · ` : ""}{nights} night{nights === 1 ? "" : "s"}{budgetPlan.spendStyle ? ` · ${SPEND_LABELS[budgetPlan.spendStyle] || "Best value"}` : ""}</p>
+      <p className="tabular mt-3 text-sm text-ink">{travelers > 1 ? `${money(grand / travelers)} per person · ` : ""}{nights} night{nights === 1 ? "" : "s"}{budgetPlan.spendStyle ? ` · ${budgetPlan.spendStyle === "cheapest" && budgetPlan.lodging?.priceKind === "luxury_estimate" ? "Luxury stay, the rest kept cheap" : SPEND_LABELS[budgetPlan.spendStyle] || "Best value"}` : ""}</p>
       {stayNightly(budgetPlan, travelers) ? <p className="tabular mt-1 text-sm text-ink">Stay about {stayNightly(budgetPlan, travelers)}</p> : null}
       <p className="mt-1 text-xs text-ink">Estimated price · final prices confirmed by providers</p>
       {farAirport ? <p className="mt-4 max-w-sm border-l-2 border-warning pl-3 text-xs leading-5">The airport is about {farAirport} miles from the center.</p> : null}
